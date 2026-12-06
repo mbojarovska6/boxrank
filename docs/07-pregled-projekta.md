@@ -57,10 +57,10 @@ I reviewed the five user stories that form the core workflow of the MVP: US-01, 
 | Admin sees all `pending` fights ordered by submission time | ✅ | Ordered by `createdAt`. |
 | The admin who confirms is not the promoter of the club involved | ✅ | Guaranteed by roles: only an admin can confirm, only a promoter can submit. |
 | Confirmation sets `confirmed` and recalculates both ratings | ✅ | `confirm` in `fight.service.ts`. |
-| Rejection sets `rejected`, keeps the ratings, and the promoter receives the reason | ⚠️ | Status and reason are saved (`rejectReason`), but the promoter has no page or message where the reason can be seen. |
+| Rejection sets `rejected`, keeps the ratings, and the promoter receives the reason | ✅ | Status and reason are saved (`rejectReason`); the promoter sees the status and the reason in the "Moji dvoboji" tab of the dashboard (`GET /fights/my`, spec 001). |
 | A confirmed fight cannot be edited; the admin can later cancel it and trigger a recalculation | ⚠️ | Confirmed fights cannot be edited or confirmed again (409). Cancelling a confirmed fight and recalculating the rankings is not implemented. |
 
-**Sufficient: partly.** The main path (confirm or reject) works. Showing the rejection reason to the promoter and cancelling a confirmed fight are missing.
+**Sufficient: partly.** The main path (confirm or reject) works, and the promoter sees the rejection reason (spec 001). Cancelling a confirmed fight is missing.
 
 ### US-05 – Automatic rating recalculation
 
@@ -92,7 +92,7 @@ I reviewed the five user stories that form the core workflow of the MVP: US-01, 
 |---|---|
 | US-01 Registration and login | Mostly (4 of 5 criteria) |
 | US-03 Submitting a fight | Yes (5 of 5) |
-| US-04 Confirming or rejecting | Partly (3 of 5) |
+| US-04 Confirming or rejecting | Partly (4 of 5) |
 | US-05 Rating recalculation | Yes (5 of 5) |
 | US-06 Rankings | Yes (5 of 5) |
 

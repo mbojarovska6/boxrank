@@ -100,7 +100,9 @@ Ask first, explain why the change is needed, then wait for a yes.
   errors back to the agent. Fix them before continuing.
 - MCP server `github` (`.mcp.json`): read issues, pull requests and CI (Actions) results of
   this repository, and open pull requests. Needs `GITHUB_PERSONAL_ACCESS_TOKEN` in the
-  environment.
+  environment. Reading CI results needs the `actions` toolset, enabled through the
+  `X-MCP-Toolsets` header in `.mcp.json`; without it the server has no workflow-run tools.
+  Keep `actions` in that list when you change it.
 
 ## Skills (`.claude/skills/`)
 

@@ -5,12 +5,12 @@ vi.mock('../src/prisma', () => ({
     boxer: { findUnique: vi.fn() },
     club: { findUnique: vi.fn() },
     event: { findUnique: vi.fn() },
-    fight: { create: vi.fn() },
+    fight: { create: vi.fn(), findMany: vi.fn() },
   },
 }));
 
 import prisma from '../src/prisma';
-import { create } from '../src/services/fight.service';
+import { create, getMine } from '../src/services/fight.service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = prisma as any;
@@ -71,5 +71,35 @@ describe('fight.service create', () => {
     mockBoxers(boxer(1, 100), boxer(2, 200));
     await expect(create({ ...input, winnerId: undefined })).rejects.toMatchObject({ status: 400 });
     expect(db.fight.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('fight.service getMine', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('returns the fights submitted by the promoter', async () => {
+    const fights = [{ id: 7, status: 'rejected', rejectReason: 'Napačen izid.' }];
+    db.fight.findMany.mockResolvedValue(fights);
+    await expect(getMine(10)).resolves.toEqual(fights);
+    expect(db.fight.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { submittedById: 10 },
+      include: expect.objectContaining({
+        boxer1: expect.anything(), boxer2: expect.anything(),
+        winner: expect.anything(), event: expect.anything(),
+      }),
+    }));
+  });
+
+  it('orders fights from the newest entry', async () => {
+    db.fight.findMany.mockResolvedValue([]);
+    await getMine(10);
+    expect(db.fight.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    }));
+  });
+
+  it('returns an empty list when the promoter has no fights', async () => {
+    db.fight.findMany.mockResolvedValue([]);
+    await expect(getMine(10)).resolves.toEqual([]);
   });
 });
