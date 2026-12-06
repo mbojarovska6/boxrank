@@ -34,6 +34,7 @@ export const clubs = {
 export const fights = {
   create: (data: unknown) => api.post<Fight>('/fights', data),
   getPending: () => api.get<Fight[]>('/fights/pending'),
+  getMine: () => api.get<Fight[]>('/fights/my'),
   confirm: (id: number) => api.put(`/fights/${id}/confirm`),
   reject: (id: number, reason: string) => api.put(`/fights/${id}/reject`, { reason }),
 };

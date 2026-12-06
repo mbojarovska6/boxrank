@@ -69,6 +69,14 @@ export async function getPending() {
   });
 }
 
+export async function getMine(promoterId: number) {
+  return prisma.fight.findMany({
+    where: { submittedById: promoterId },
+    include: fightInclude,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
+}
+
 export async function confirm(id: number) {
   const fight = await prisma.fight.findUnique({ where: { id }, include: fightInclude });
   if (!fight) throw Object.assign(new Error('Dvoboj ne obstaja.'), { status: 404 });

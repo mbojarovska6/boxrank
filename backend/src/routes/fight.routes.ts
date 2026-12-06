@@ -46,6 +46,16 @@ router.get('/pending', authenticate, requireRole(Role.admin), async (_req: Reque
   }
 });
 
+// GET /fights/my – promotor
+router.get('/my', authenticate, requireRole(Role.promoter), async (req: Request, res: Response): Promise<void> => {
+  try {
+    res.json(await svc.getMine(req.user!.id));
+  } catch (e) {
+    const err = e as { status?: number; message?: string };
+    res.status(err.status ?? 500).json({ message: err.message });
+  }
+});
+
 // PUT /fights/:id/confirm – admin
 router.put('/:id/confirm', authenticate, requireRole(Role.admin), async (req: Request, res: Response): Promise<void> => {
   try {

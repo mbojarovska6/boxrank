@@ -1,6 +1,54 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { clubs, boxers, fights, events, weightClasses, rankings, Boxer, WeightClass, Event, Suggestion } from '../api';
+import { clubs, boxers, fights, events, weightClasses, rankings, Boxer, WeightClass, Event, Suggestion, Fight } from '../api';
+
+const RESULT_LABELS: Record<string, string> = {
+  KO: 'KO',
+  TKO: 'TKO',
+  decision: 'Odločitev sodnikov',
+  draw: 'Neodločeno',
+};
+
+const STATUS_BADGES: Record<string, { label: string; className: string }> = {
+  pending: { label: 'V potrjevanju', className: 'badge-gray' },
+  confirmed: { label: 'Potrjen', className: 'badge-green' },
+  rejected: { label: 'Zavrnjen', className: 'badge-red' },
+};
+
+function FightStatus({ fight }: { fight: Fight }) {
+  const badge = STATUS_BADGES[fight.status] ?? { label: fight.status, className: 'badge-gray' };
+  return (
+    <>
+      <span className={`badge ${badge.className}`}>{badge.label}</span>
+      {fight.status === 'rejected' && fight.rejectReason && (
+        <div><small>Razlog: {fight.rejectReason}</small></div>
+      )}
+    </>
+  );
+}
+
+function MyFightsTable({ fights }: { fights: Fight[] }) {
+  return (
+    <table className="table">
+      <thead>
+        <tr><th>Datum</th><th>Boksar 1</th><th>Boksar 2</th><th>Dogodek</th><th>Izid</th><th>Zmagovalec</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {fights.map(f => (
+          <tr key={f.id}>
+            <td>{new Date(f.date).toLocaleDateString('sl-SI')}</td>
+            <td>{f.boxer1.firstName} {f.boxer1.lastName}</td>
+            <td>{f.boxer2.firstName} {f.boxer2.lastName}</td>
+            <td>{f.event.name}</td>
+            <td>{RESULT_LABELS[f.result] ?? f.result}</td>
+            <td>{f.result === 'draw' ? 'neodločeno' : f.winner ? `${f.winner.firstName} ${f.winner.lastName}` : '–'}</td>
+            <td><FightStatus fight={f} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 export default function PromoterDashboard() {
   const [myBoxers, setMyBoxers] = useState<Boxer[]>([]);
@@ -8,7 +56,9 @@ export default function PromoterDashboard() {
   const [classes, setClasses] = useState<WeightClass[]>([]);
   const [eventList, setEventList] = useState<Event[]>([]);
   const [msg, setMsg] = useState('');
-  const [tab, setTab] = useState<'boxers' | 'fight' | 'event'>('boxers');
+  const [tab, setTab] = useState<'boxers' | 'fight' | 'event' | 'mine'>('boxers');
+  const [myFights, setMyFights] = useState<Fight[] | null>(null);
+  const [myFightsError, setMyFightsError] = useState('');
 
   // Add boxer form
   const [newBoxer, setNewBoxer] = useState({ firstName: '', lastName: '', dateOfBirth: '', weightClassId: '' });
@@ -31,6 +81,14 @@ export default function PromoterDashboard() {
       .then(r => setMyBoxers(r.data))
       .catch(() => setMsg('Nimate dodeljenega kluba. Kontaktirajte admina.'));
   }, []);
+
+  useEffect(() => {
+    if (tab !== 'mine') return;
+    setMyFightsError('');
+    fights.getMine()
+      .then(r => setMyFights(r.data))
+      .catch(() => setMyFightsError('Dvobojev ni bilo mogoče naložiti.'));
+  }, [tab]);
 
   const handleAddBoxer = async (e: FormEvent) => {
     e.preventDefault();
@@ -103,6 +161,7 @@ export default function PromoterDashboard() {
         <button className={`tab ${tab === 'boxers' ? 'active' : ''}`} onClick={() => setTab('boxers')}>Moji boksarji</button>
         <button className={`tab ${tab === 'fight' ? 'active' : ''}`} onClick={() => setTab('fight')}>Vnesi dvoboj</button>
         <button className={`tab ${tab === 'event' ? 'active' : ''}`} onClick={() => setTab('event')}>Nov dogodek</button>
+        <button className={`tab ${tab === 'mine' ? 'active' : ''}`} onClick={() => setTab('mine')}>Moji dvoboji</button>
       </div>
 
       {tab === 'boxers' && (
@@ -203,6 +262,16 @@ export default function PromoterDashboard() {
             Oddaj predlog dvoboja
           </button>
         </form>
+      )}
+
+      {tab === 'mine' && (
+        myFightsError
+          ? <p className="error">{myFightsError}</p>
+          : myFights === null
+            ? <p>Nalagam …</p>
+            : myFights.length === 0
+              ? <p className="empty">Niste še vnesli nobenega dvoboja.</p>
+              : <MyFightsTable fights={myFights} />
       )}
 
       {tab === 'event' && (
