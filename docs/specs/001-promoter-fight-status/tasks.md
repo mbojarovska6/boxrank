@@ -98,16 +98,16 @@ render v `MemoryRouter`; `cleanup()` v `afterEach`):
 Lokalno: `docker compose up -d db`, v `backend/` `npx prisma migrate deploy`, `npm run db:seed`,
 nato `npm run dev` v `backend/` in `frontend/`. Seed nima dvobojev, zato jih vnesemo prek aplikacije.
 
-- [ ] Kot promotor oddaj dva dvoboja → oba v »Moji dvoboji« s statusom *V potrjevanju*, najnovejši prvi.
-- [ ] Kot admin enega potrdi, drugega zavrni z razlogom → promotor vidi *Potrjen* in *Zavrnjen* z razlogom.
-- [ ] `GET /fights/my` brez žetona → 401; z žetonom admina → 403.
-- [ ] Drugi promotor iz seeda v »Moji dvoboji« ne vidi dvobojev prvega.
+- [x] Kot promotor oddaj dva dvoboja → oba v »Moji dvoboji« s statusom *V potrjevanju*, najnovejši prvi.
+- [x] Kot admin enega potrdi, drugega zavrni z razlogom → promotor vidi *Potrjen* in *Zavrnjen* z razlogom.
+- [x] `GET /fights/my` brez žetona → 401; z žetonom admina → 403.
+- [x] Drugi promotor iz seeda v »Moji dvoboji« ne vidi dvobojev prvega.
 
 ### 8. Končna preverba in PR
 
 - [x] `backend/`: `npm run lint`, `npm test` – vse uspe.
 - [x] `frontend/`: `npm run lint`, `npm test`, `npm run build` – vse uspe.
 - [x] Zaščitene datoteke (shema, migracije, seed, `package.json`, workflowi, Docker) niso spremenjene.
-- [ ] Commit na veji `feature/001-promoter-fight-status`, PR v `main`; v opisu povezava na spec
+- [x] Commit na veji `feature/001-promoter-fight-status`, PR v `main`; v opisu povezava na spec
   in število novih testov (3 backend + 7 frontend).
-- [ ] CI na PR je zelen.
+- [x] CI na PR je zelen.
