@@ -5,6 +5,8 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # Merge queue: the required checks also run on the queued merge commit
+  merge_group:
 
 env:
   NODE_VERSION: '22'
