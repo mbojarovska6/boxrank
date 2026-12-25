@@ -19,6 +19,11 @@ export async function create(data: {
     throw Object.assign(new Error('Boksar ne more nastopiti proti samemu sebi.'), { status: 400 });
   }
 
+  // A result can only be submitted for a fight that has already taken place
+  if (data.date.getTime() > Date.now()) {
+    throw Object.assign(new Error('Datum dvoboja ne sme biti v prihodnosti.'), { status: 400 });
+  }
+
   const [boxer1, boxer2] = await Promise.all([
     prisma.boxer.findUnique({ where: { id: data.boxer1Id } }),
     prisma.boxer.findUnique({ where: { id: data.boxer2Id } }),
