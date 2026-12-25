@@ -103,16 +103,32 @@ if (own) {
 // all required checks are green. A human can still turn it off or merge by hand at any time.
 // AUTOMERGE_TOKEN (a personal token) makes the merge count as a normal push, so the deploy
 // job of ci-cd.yml runs afterwards; merges done with GITHUB_TOKEN do not start workflows.
+const mergeToken = process.env.AUTOMERGE_TOKEN || process.env.GH_TOKEN;
 if (pass && !pr.auto_merge && !pr.draft) {
   try {
     await graphql(
       'mutation($id: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { clientMutationId } }',
       { id: pr.node_id },
-      process.env.AUTOMERGE_TOKEN || process.env.GH_TOKEN,
+      mergeToken,
     );
     console.log('Auto-merge enabled.');
   } catch (e) {
-    console.log(`Could not enable auto-merge: ${e.message}`);
+    // GitHub refuses auto-merge when nothing is pending any more ("clean"/"unstable" status):
+    // then merge now. The branch rules (required checks, approvals) are still enforced.
+    if (/clean status|unstable status/i.test(e.message)) {
+      try {
+        await gh(`/repos/${REPO}/pulls/${prNumber}/merge`, {
+          method: 'PUT',
+          body: { merge_method: 'squash', sha: head },
+          token: mergeToken,
+        });
+        console.log('All checks already passed: pull request merged.');
+      } catch (err) {
+        console.log(`Could not merge: ${err.message}`);
+      }
+    } else {
+      console.log(`Could not enable auto-merge: ${e.message}`);
+    }
   }
 }
 
