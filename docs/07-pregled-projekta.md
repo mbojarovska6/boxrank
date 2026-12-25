@@ -48,7 +48,7 @@ I reviewed the five user stories that form the core workflow of the MVP: US-01, 
 | Promoter can submit a fight only for a boxer of their own club | ✅ | At least one boxer must be from the promoter's club, otherwise 403. |
 | The fight appears in the admin's list of pending fights | ✅ | `GET /fights/pending` and the admin dashboard. |
 
-**Sufficient: yes.** Two gaps that the criteria do not mention but that can produce wrong data: the backend does not check that the winner is one of the two boxers, and it does not prevent the same boxer from being both boxer 1 and boxer 2.
+**Sufficient: yes.** One gap that the criteria do not mention but that can produce wrong data: the backend does not prevent the same boxer from being both boxer 1 and boxer 2.
 
 ### US-04 – Confirming or rejecting a fight
 

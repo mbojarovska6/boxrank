@@ -46,6 +46,9 @@ export async function create(data: {
   if (data.result !== FightResult.draw && !data.winnerId) {
     throw Object.assign(new Error('Zmagovalec je obvezen pri tem izidu.'), { status: 400 });
   }
+  if (data.winnerId && data.winnerId !== data.boxer1Id && data.winnerId !== data.boxer2Id) {
+    throw Object.assign(new Error('Zmagovalec mora biti eden od obeh boksarjev.'), { status: 400 });
+  }
 
   const event = await prisma.event.findUnique({ where: { id: data.eventId } });
   if (!event) throw Object.assign(new Error('Dogodek ne obstaja.'), { status: 404 });

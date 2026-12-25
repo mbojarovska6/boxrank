@@ -72,6 +72,19 @@ describe('fight.service create', () => {
     await expect(create({ ...input, winnerId: undefined })).rejects.toMatchObject({ status: 400 });
     expect(db.fight.create).not.toHaveBeenCalled();
   });
+
+  it('returns 400 when the winner is not one of the two boxers', async () => {
+    mockBoxers(boxer(1, 100), boxer(2, 200));
+    await expect(create({ ...input, winnerId: 3 })).rejects.toMatchObject({
+      status: 400, message: 'Zmagovalec mora biti eden od obeh boksarjev.',
+    });
+    expect(db.fight.create).not.toHaveBeenCalled();
+  });
+
+  it('creates a fight won by the second boxer', async () => {
+    mockBoxers(boxer(1, 100), boxer(2, 200));
+    await expect(create({ ...input, winnerId: 2 })).resolves.toEqual({ id: 99, status: 'pending' });
+  });
 });
 
 describe('fight.service getMine', () => {
