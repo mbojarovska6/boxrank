@@ -2,6 +2,24 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { rankings, weightClasses, WeightClass, RankingResponse } from '../api';
 
+const PAGE_SIZE = 25;
+const API_PAGE_SIZE = 20; // fixed by GET /rankings
+
+// Builds one page of PAGE_SIZE boxers from the smaller backend pages that cover it.
+async function loadPage(weightClassId: number, page: number): Promise<RankingResponse> {
+  const start = (page - 1) * PAGE_SIZE;
+  const end = start + PAGE_SIZE;
+  const firstApiPage = Math.floor(start / API_PAGE_SIZE) + 1;
+  const lastApiPage = Math.ceil(end / API_PAGE_SIZE);
+
+  const responses = await Promise.all(
+    Array.from({ length: lastApiPage - firstApiPage + 1 }, (_, i) => rankings.get(weightClassId, firstApiPage + i)),
+  );
+  const offset = start - (firstApiPage - 1) * API_PAGE_SIZE;
+  const boxers = responses.flatMap(r => r.data.data).slice(offset, offset + PAGE_SIZE);
+  return { ...responses[0].data, page, limit: PAGE_SIZE, data: boxers };
+}
+
 export default function Rankings() {
   const [classes, setClasses] = useState<WeightClass[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -19,8 +37,8 @@ export default function Rankings() {
   useEffect(() => {
     if (!selectedId) return;
     setLoading(true);
-    rankings.get(selectedId, page)
-      .then(r => setData(r.data))
+    loadPage(selectedId, page)
+      .then(setData)
       .finally(() => setLoading(false));
   }, [selectedId, page]);
 
