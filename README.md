@@ -99,7 +99,7 @@ lint · build · test · merge-gate (required checks) ──▶ auto-merge  or  
 |---|---|---|
 | Implementing agent | Pullfrog (`.github/workflows/pullfrog.yml`), Claude Opus via the owner's Claude subscription | Started by `@pullfrog` in an issue. Reads `AGENTS.md` → *Issue workflow* and adapts to type and size: small Bug/Task = limited change + test; large = plan first; Feature = `spec.md`, `plan.md`, `tasks.md` first. |
 | Reviewer agent | `.github/workflows/agent-loop.yml` → `ai-review` (Claude Code, `claude-sonnet-5-5`, posts as `github-actions[bot]`) | A different agent and model than the implementer. Approves only when it finds nothing to fix, otherwise requests changes; Pullfrog's *Address reviews* applies them. After 2 rounds it adds `needs-human` and stops. |
-| Merge policy | `agent-loop.yml` → `merge-gate` (`.github/scripts/merge-gate.mjs`) | Required check. Passes for auto-merge only for type **Bug/Task** + `size:small`, no `needs-human`, no sensitive files, and AI approval of the latest commit. Everything else passes only after a **human approves the latest commit**. When it passes it turns on auto-merge. |
+| Merge policy | `agent-loop.yml` → `merge-policy` job (`.github/scripts/merge-gate.mjs`) | Publishes the required status `merge-gate`: pending (yellow) while it waits, success when the PR may be merged. Passes for auto-merge only for type **Bug/Task** + `size:small`, no `needs-human`, no sensitive files, and AI approval of the latest commit. Everything else passes only after a **human approves the latest commit**. When it passes it turns on auto-merge. |
 | Repository rules | Ruleset `main` | PR required, 1 approval of the latest push, stale approvals dismissed, required checks `lint`, `build`, `test`, `merge-gate`. The repository admin can always step in (bypass for pull requests). |
 
 **Sensitive files** (never auto-merged): `.github/**` (pipeline and agent workflows),
@@ -121,4 +121,12 @@ Claude subscription token (`npx pullfrog auth claude`). No secret is stored in t
 
 ### Issues solved with the loop
 
-_Filled in when the issues are merged._
+| Issue | Type / size | PR | How it was merged |
+|---|---|---|---|
+| #14 Fight winner must be one of the two boxers | Bug / size:small | #19 | AI review approved → merge-gate allowed → auto-merged |
+| #15 Same boxer as boxer 1 and boxer 2 | Bug / size:small | #21 | AI review approved → auto-merged |
+| #16 Rankings "Naprej" opens an empty page | Bug / size:small | #23 | AI review approved → auto-merged |
+| #17 "Ereignis" → "Dogodek" | Task / size:small | #20 | AI review approved → auto-merged |
+| #18 Admin page for weight classes (major) | Feature / size:large | #22 | spec, plan and tasks first (`docs/specs/002-admin-weight-classes/`); AI review approved; merged only after a **human approval** |
+
+The Pullfrog setup PR #12 (no issue, changes `.github/workflows/`) was also stopped by merge-gate until a human approved it.
