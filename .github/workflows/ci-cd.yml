@@ -122,6 +122,124 @@ jobs:
             backend/coverage
             frontend/coverage
 
+  e2e:
+    name: e2e
+    # Pull requests and the merge queue (not the push to main after merging)
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: boxrank
+          POSTGRES_PASSWORD: boxrank
+          POSTGRES_DB: boxrank
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CI: true
+      DATABASE_URL: postgresql://boxrank:boxrank@localhost:5432/boxrank
+      JWT_SECRET: e2e-only-secret
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - name: Prepare backend (database migrations, seed data, build)
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run db:seed
+          npm run build
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Upload videos of failed tests
+        id: videos
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failed-test-videos
+          path: |
+            e2e/test-results/
+            e2e/playwright-report/
+          retention-days: 14
+
+      - name: Comment E2E results on the pull request
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          VIDEOS_URL: ${{ steps.videos.outputs.artifact-url }}
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- e2e-results -->';
+            const file = 'e2e/results.json';
+            let body = `${marker}\n### E2E tests (Playwright)\n`;
+            if (!fs.existsSync(file)) {
+              body += '❌ The tests did not run (setup failed). See the workflow log.';
+            } else {
+              const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+              const tests = [];
+              const walk = (suite) => {
+                for (const spec of suite.specs ?? []) {
+                  for (const t of spec.tests) {
+                    const r = t.results.at(-1) ?? {};
+                    tests.push({ title: spec.title, file: spec.file, status: r.status ?? t.status, error: r.error?.message ?? '' });
+                  }
+                }
+                (suite.suites ?? []).forEach(walk);
+              };
+              report.suites.forEach(walk);
+              const failed = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped');
+              body += failed.length
+                ? `❌ **${failed.length} of ${tests.length} tests failed.**\n\n`
+                : `✅ **All ${tests.length} tests passed.**\n\n`;
+              body += '| Test | Result |\n|---|---|\n';
+              for (const t of tests) body += `| ${t.title} (\`${t.file}\`) | ${t.status === 'passed' ? '✅ passed' : '❌ ' + t.status} |\n`;
+              for (const t of failed) {
+                const msg = t.error.replace(/\u001b\[[0-9;]*m/g, '').split('\n').slice(0, 6).join('\n');
+                body += `\n<details><summary>${t.title}</summary>\n\n\`\`\`\n${msg}\n\`\`\`\n</details>\n`;
+              }
+              if (failed.length && process.env.VIDEOS_URL) {
+                body += `\n🎥 **Video of the failed test(s):** [e2e-failed-test-videos](${process.env.VIDEOS_URL}) (artifact with \`video.webm\`, screenshot and trace for each failed test)\n`;
+              }
+            }
+            body += `\n[Workflow run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`;
+            const { data: comments } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number, per_page: 100 });
+            const own = comments.find((c) => c.user.login === 'github-actions[bot]' && c.body.startsWith(marker));
+            if (own) await github.rest.issues.updateComment({ ...context.repo, comment_id: own.id, body });
+            else await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+
   deploy:
     name: deploy
     needs: [lint, build, test]
