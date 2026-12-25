@@ -14,7 +14,7 @@ export default function AdminDashboard() {
   const handleConfirm = async (id: number) => {
     try {
       await fights.confirm(id);
-      setMsg('Fight confirmed!');
+      setMsg('Dvoboj potrjen!');
       load();
     } catch (e) {
       const err = e as { response?: { data?: { message?: string } } };
@@ -26,7 +26,7 @@ export default function AdminDashboard() {
     if (!rejectId || !rejectReason) return;
     try {
       await fights.reject(rejectId, rejectReason);
-      setMsg('Fight rejected.');
+      setMsg('Dvoboj zavrnjen.');
       setRejectId(null);
       setRejectReason('');
       load();
