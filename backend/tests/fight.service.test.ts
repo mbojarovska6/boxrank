@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../src/prisma', () => ({
   default: {
@@ -49,6 +49,38 @@ describe('fight.service create', () => {
     });
     expect(db.boxer.findUnique).not.toHaveBeenCalled();
     expect(db.fight.create).not.toHaveBeenCalled();
+  });
+
+  describe('fight date', () => {
+    const now = new Date('2026-06-15T12:00:00Z');
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now, toFake: ['Date'] });
+      mockBoxers(boxer(1, 100), boxer(2, 200));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([
+      ['next year', new Date('2027-06-15T12:00:00Z')],
+      ['later today', new Date('2026-06-15T12:00:01Z')],
+    ])('returns 400 when the date is in the future (%s)', async (_label, date) => {
+      await expect(create({ ...input, date })).rejects.toMatchObject({
+        status: 400, message: 'Datum dvoboja ne sme biti v prihodnosti.',
+      });
+      expect(db.fight.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['earlier today', new Date('2026-06-15T08:00:00Z')],
+      ['the current time', now],
+    ])('creates a fight dated today (%s)', async (_label, date) => {
+      await expect(create({ ...input, date })).resolves.toEqual({ id: 99, status: 'pending' });
+      expect(db.fight.create).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ date }),
+      }));
+    });
   });
 
   it('returns 404 when a boxer does not exist', async () => {
