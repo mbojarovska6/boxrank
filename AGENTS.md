@@ -130,5 +130,5 @@ then work as the table says. If the type or the size is missing, ask in the issu
   `.github/workflows/agent-loop.yml` (a different model) does that.
 - **Correction limit:** apply review fixes at most **2 times** per PR. If the PR has the label
   `needs-human`, or a 3rd round would be needed, stop: comment what is left and do not push.
-- A failing `merge-gate` check is not a CI error: it means the PR waits for an approval.
+- A pending `merge-gate` status is not a CI error: it means the PR waits for an approval.
   Never try to fix it.
