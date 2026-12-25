@@ -4,8 +4,9 @@ name: Agent loop
 # then this workflow
 #   1. ai-review  – a separate reviewer agent approves the PR or requests changes
 #                   (max 2 fix rounds, then label `needs-human`),
-#   2. merge-gate – required check that allows auto-merge only for small Bug/Task PRs
-#                   without sensitive files, and otherwise waits for a human approval.
+#   2. merge-policy – publishes the required commit status "merge-gate": success allows
+#                   auto-merge only for small Bug/Task PRs without sensitive files; otherwise
+#                   it stays pending until a human approves the latest commit.
 # The scripts always come from `main` (trusted), never from the PR branch.
 
 on:
@@ -20,6 +21,7 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
+  statuses: write
 
 jobs:
   ai-review:
@@ -66,32 +68,26 @@ jobs:
           MAX_FIX_ATTEMPTS: '2'
         run: node loop/.github/scripts/ai-review.mjs
 
-  merge-gate:
-    name: merge-gate
+  merge-policy:
+    name: merge-policy
     needs: ai-review
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Merge queue
-        if: github.event_name == 'merge_group'
-        run: echo "The policy was checked before the PR entered the merge queue."
-
       - name: Check out loop scripts (main)
-        if: github.event_name != 'merge_group'
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.ref }}
+          ref: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
           sparse-checkout: .github/scripts
 
       - uses: actions/setup-node@v4
-        if: github.event_name != 'merge_group'
         with:
           node-version: '22'
 
-      - name: Decide whether the PR may be merged
-        if: github.event_name != 'merge_group'
+      - name: Decide whether the PR may be merged (status "merge-gate")
         env:
           GH_TOKEN: ${{ github.token }}
           AUTOMERGE_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          MERGE_GROUP_SHA: ${{ github.event.merge_group.head_sha }}
         run: node .github/scripts/merge-gate.mjs
