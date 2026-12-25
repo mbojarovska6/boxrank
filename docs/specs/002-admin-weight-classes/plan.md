@@ -35,6 +35,7 @@ Stran `frontend/src/pages/WeightClasses.tsx`:
   more oviti `<tr>`. Tako delujeta tudi `required` in tipka Enter.
 - Brisanje potrdi modalno okno, enako kot zavrnitev dvoboja v `AdminDashboard.tsx`.
 - Ime pred pošiljanjem obrežemo (`trim`), da ime iz samih presledkov zavrne API.
+- Gumba za shranjevanje sta med pošiljanjem onemogočena, da dvojni klik ne pošlje dveh zahtev.
 - Razpon tež preverja samo API, da pravilo in sporočilo nista podvojena.
 
 `App.tsx` dobi pot, `Navbar.tsx` povezavo **»Kategorije teže«** za admina.
@@ -65,4 +66,4 @@ Zaščitene datoteke se ne spreminjajo. ADR ni potreben.
 
 - Sprememba razpona ne premakne že dodeljenih boksarjev. To je pričakovano po US-10.
 - Preverjanje imena in zapis nista v isti transakciji. Ob sočasnem vnosu podatke še vedno
-  varuje omejitev `@unique`, uporabnik pa vidi splošno napako.
+  varuje omejitev `@unique`, uporabnik pa vidi neprevedeno napako Prisme (500).

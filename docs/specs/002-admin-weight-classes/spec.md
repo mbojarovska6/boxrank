@@ -28,4 +28,4 @@ samo admin). Strani zanjo ni (`docs/07-pregled-projekta.md`).
 
 - Spremembe podatkovnega modela, poti in pravic API-ja.
 - Samodejno prerazporejanje boksarjev ob spremembi razpona (US-10 to izrecno izključuje).
-- Posebno sporočilo, če kategorijo medtem izbriše drug admin (API vrne splošno napako 500).
+- Posebno sporočilo, če kategorijo medtem izbriše drug admin (API vrne neprevedeno napako 500).

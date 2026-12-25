@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import AdminDashboard from './pages/AdminDashboard';
 import PromoterDashboard from './pages/PromoterDashboard';
+import WeightClasses from './pages/WeightClasses';
 
 export default function App() {
   return (
@@ -28,6 +29,11 @@ export default function App() {
           <Route path="/admin" element={
             <ProtectedRoute roles={['admin']}>
               <AdminDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/weight-classes" element={
+            <ProtectedRoute roles={['admin']}>
+              <WeightClasses />
             </ProtectedRoute>
           } />
           <Route path="/dashboard" element={
