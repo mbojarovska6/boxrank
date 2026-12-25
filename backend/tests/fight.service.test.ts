@@ -42,6 +42,15 @@ describe('fight.service create', () => {
     expect(db.fight.create).toHaveBeenCalledOnce();
   });
 
+  it('returns 400 when both boxers are the same, before any database lookup', async () => {
+    mockBoxers(boxer(1, 100), boxer(2, 200));
+    await expect(create({ ...input, boxer2Id: 1 })).rejects.toMatchObject({
+      status: 400, message: 'Boksar ne more nastopiti proti samemu sebi.',
+    });
+    expect(db.boxer.findUnique).not.toHaveBeenCalled();
+    expect(db.fight.create).not.toHaveBeenCalled();
+  });
+
   it('returns 404 when a boxer does not exist', async () => {
     mockBoxers(boxer(1, 100), null);
     await expect(create(input)).rejects.toMatchObject({ status: 404 });
