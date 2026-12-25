@@ -1,0 +1,47 @@
+name: MegaLinter
+
+# Code quality and security analysis (configuration: .mega-linter.yml).
+# Required check: if any enabled linter reports an error, the PR cannot be merged.
+# MegaLinter posts its results as a comment on the pull request.
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: megalinter-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  megalinter:
+    name: megalinter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # full history so MegaLinter and Semgrep can compare with main
+          fetch-depth: 0
+
+      - name: MegaLinter
+        uses: oxsecurity/megalinter@v10.2.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Pull request: only changed files; merge queue: whole codebase
+          VALIDATE_ALL_CODEBASE: ${{ github.event_name == 'merge_group' }}
+          # Semgrep reports only findings introduced by this pull request
+          REPOSITORY_SEMGREP_ARGUMENTS: ${{ github.event_name == 'pull_request' && format('--error --baseline-commit {0}', github.event.pull_request.base.sha) || '--error' }}
+
+      - name: Upload MegaLinter reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: megalinter-reports
+          path: |
+            megalinter-reports
+            mega-linter.log
