@@ -45,7 +45,7 @@ export default function AdminDashboard() {
         ? <p className="empty">Ni dvobojev za potrditev.</p>
         : <table className="table">
             <thead>
-              <tr><th>Boksar 1</th><th>Boksar 2</th><th>Ereignis</th><th>Datum</th><th>Izid</th><th>Akcija</th></tr>
+              <tr><th>Boksar 1</th><th>Boksar 2</th><th>Dogodek</th><th>Datum</th><th>Izid</th><th>Akcija</th></tr>
             </thead>
             <tbody>
               {pending.map(f => (
