@@ -20,7 +20,7 @@ const loginSchema = z.object({
 router.post('/register', async (req: Request, res: Response): Promise<void> => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: parsed.error.errors[0].message });
+    res.status(400).json({ message: parsed.error.issues[0].message });
     return;
   }
 
