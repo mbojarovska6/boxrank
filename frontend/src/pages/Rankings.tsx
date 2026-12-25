@@ -74,7 +74,7 @@ export default function Rankings() {
           <div className="pagination">
             <button className="btn btn-secondary" onClick={() => setPage(p => p - 1)} disabled={page === 1}>← Nazaj</button>
             <span>Stran {page}</span>
-            <button className="btn btn-secondary" onClick={() => setPage(p => p + 1)} disabled={data.data.length < data.limit}>Naprej →</button>
+            <button className="btn btn-secondary" onClick={() => setPage(p => p + 1)} disabled={page * data.limit >= data.total}>Naprej →</button>
           </div>
         </>
       )}
