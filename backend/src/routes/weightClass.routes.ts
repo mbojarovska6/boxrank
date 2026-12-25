@@ -7,11 +7,11 @@ import * as svc from '../services/weightClass.service';
 const router = Router();
 
 const bodySchema = z.object({
-  name: z.string().min(1),
-  minWeight: z.number().positive(),
-  maxWeight: z.number().positive(),
+  name: z.string({ message: 'Ime je obvezno.' }).min(1, 'Ime je obvezno.'),
+  minWeight: z.number({ message: 'Minimalna teža mora biti število.' }).positive('Minimalna teža mora biti večja od 0.'),
+  maxWeight: z.number({ message: 'Maksimalna teža mora biti število.' }).positive('Maksimalna teža mora biti večja od 0.'),
 }).refine((d) => d.maxWeight > d.minWeight, {
-  message: 'maxWeight mora biti večji od minWeight.',
+  message: 'Maksimalna teža mora biti večja od minimalne.',
 });
 
 // GET /weight-classes – javno

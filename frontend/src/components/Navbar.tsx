@@ -21,6 +21,7 @@ export default function Navbar() {
         <Link to="/events">Dogodki</Link>
         {user?.role === 'promoter' && <Link to="/dashboard">Moj klub</Link>}
         {user?.role === 'admin' && <Link to="/admin">Admin</Link>}
+        {user?.role === 'admin' && <Link to="/admin/weight-classes">Kategorije teže</Link>}
       </div>
       <div className="navbar-auth">
         {user ? (

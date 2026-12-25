@@ -1,5 +1,12 @@
 import prisma from '../prisma';
 
+async function checkName(name: string, excludeId?: number) {
+  const existing = await prisma.weightClass.findUnique({ where: { name } });
+  if (existing && existing.id !== excludeId) {
+    throw Object.assign(new Error('Kategorija s tem imenom že obstaja.'), { status: 409 });
+  }
+}
+
 async function checkOverlap(minWeight: number, maxWeight: number, excludeId?: number) {
   const classes = await prisma.weightClass.findMany({
     where: excludeId ? { id: { not: excludeId } } : undefined,
@@ -22,11 +29,13 @@ export async function getAll() {
 }
 
 export async function create(name: string, minWeight: number, maxWeight: number) {
+  await checkName(name);
   await checkOverlap(minWeight, maxWeight);
   return prisma.weightClass.create({ data: { name, minWeight, maxWeight } });
 }
 
 export async function update(id: number, name: string, minWeight: number, maxWeight: number) {
+  await checkName(name, id);
   await checkOverlap(minWeight, maxWeight, id);
   return prisma.weightClass.update({ where: { id }, data: { name, minWeight, maxWeight } });
 }

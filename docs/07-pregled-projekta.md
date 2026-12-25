@@ -18,7 +18,7 @@ The MVP in `02-funkcionalnosti-in-obseg.md` has seven functionalities. Status: �
 | 6 | **(domain)** Rankings by weight class | ✅ | `ranking.service.ts` → `getRankings`, `Rankings.tsx` | Public, sorted by rating, paginated by 20. |
 | 7 | **(domain)** Suggested opponents | ✅ | `ranking.service.ts` → `getSuggestedOpponents`, opponent drop-down in "Vnesi dvoboj" | Same weight class, only active boxers, sorted by rating difference, at most 10. |
 
-Beyond the MVP, the project also implements: fight history and career record on the boxer profile (US-09), rating history as a table (US-08), public browsing without login (US-13), boxer search and filters (US-14), events and fight cards (US-15), and API endpoints for weight classes (US-10), suspensions (US-11) and clubs (US-12). Weight classes and suspensions have no pages yet, so they can only be used through the API.
+Beyond the MVP, the project also implements: fight history and career record on the boxer profile (US-09), rating history as a table (US-08), public browsing without login (US-13), boxer search and filters (US-14), events and fight cards (US-15), and API endpoints for weight classes (US-10), suspensions (US-11) and clubs (US-12). The admin manages weight classes on the "Kategorije teže" page (`WeightClasses.tsx`, spec 002). Suspensions have no page yet, so they can only be used through the API.
 
 **Conclusion:** all three domain-specific MVP functionalities (rating, rankings, opponent suggestions) and the core workflow (promoter submits → admin confirms → rating recalculated) are implemented and work. Two MVP functionalities are only partly done: user management after registration, and editing boxer profiles.
 
