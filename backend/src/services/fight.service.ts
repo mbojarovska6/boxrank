@@ -14,6 +14,11 @@ export async function create(data: {
   date: Date; result: FightResult; winnerId?: number;
   submittedById: number; promoterId: number;
 }) {
+  // A boxer cannot fight himself
+  if (data.boxer1Id === data.boxer2Id) {
+    throw Object.assign(new Error('Boksar ne more nastopiti proti samemu sebi.'), { status: 400 });
+  }
+
   const [boxer1, boxer2] = await Promise.all([
     prisma.boxer.findUnique({ where: { id: data.boxer1Id } }),
     prisma.boxer.findUnique({ where: { id: data.boxer2Id } }),
