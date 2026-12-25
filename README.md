@@ -152,4 +152,8 @@ Claude subscription token (`npx pullfrog auth claude`). No secret is stored in t
 | #17 "Ereignis" → "Dogodek" | Task / size:small | #20 | AI review approved → auto-merged |
 | #18 Admin page for weight classes (major) | Feature / size:large | #22 | spec, plan and tasks first (`docs/specs/002-admin-weight-classes/`); AI review approved; merged only after a **human approval** |
 
+| #25 Fight result with a date in the future | Bug / size:small | #28 | AI review approved → auto-merged (first PR with the `merge-gate` commit status) |
+| #26 Rankings: 25 boxers per page, frontend only | Task / size:small | #27 | AI review approved → auto-merged |
+| #29 English messages on the admin page | Task / size:small | #30, #33 | conflicts with the AGENTS.md rule "messages in Slovenian": #30 was approved and auto-merged by mistake, reverted in #31, loop made stricter in #32; the rerun #33 got `needs-human`, merge-gate waited, and a human closed it (rule kept) |
+
 The Pullfrog setup PR #12 (no issue, changes `.github/workflows/`) was also stopped by merge-gate until a human approved it.
