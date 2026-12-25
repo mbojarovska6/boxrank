@@ -24,6 +24,25 @@ const SENSITIVE = [
 const AUTO_TYPES = ['Bug', 'Task'];
 const MARKER = '<!-- merge-gate -->';
 
+// The decision is published as the commit status "merge-gate" (the required check in the
+// ruleset). A status is replaced by the newest one, so an old "waiting" result never blocks
+// the merge after an approval arrives. Waiting is "pending" (yellow), not "failure" (red).
+const setStatus = (sha, state, description) => gh(`/repos/${REPO}/statuses/${sha}`, {
+  method: 'POST',
+  body: {
+    state,
+    context: 'merge-gate',
+    description: description.slice(0, 140),
+    target_url: `${process.env.GITHUB_SERVER_URL}/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+  },
+});
+
+// Merge queue: the policy was checked before the PR entered the queue.
+if (process.env.MERGE_GROUP_SHA) {
+  await setStatus(process.env.MERGE_GROUP_SHA, 'success', 'Policy checked before the PR entered the merge queue');
+  process.exit(0);
+}
+
 const prNumber = Number(process.env.PR_NUMBER);
 const pr = await gh(`/repos/${REPO}/pulls/${prNumber}`);
 const head = pr.head.sha;
@@ -99,11 +118,13 @@ if (own) {
   await gh(`/repos/${REPO}/issues/${prNumber}/comments`, { method: 'POST', body: { body: summary } });
 }
 
-// When the gate passes, turn on auto-merge: GitHub merges (or queues) the PR as soon as
-// all required checks are green. A human can still turn it off or merge by hand at any time.
+// When the gate passes, first turn on auto-merge (the status is still pending, so GitHub
+// accepts it), then report success: GitHub merges (or queues) the PR as soon as all required
+// checks are green. A human can still turn auto-merge off or merge by hand at any time.
 // AUTOMERGE_TOKEN (a personal token) makes the merge count as a normal push, so the deploy
 // job of ci-cd.yml runs afterwards; merges done with GITHUB_TOKEN do not start workflows.
 const mergeToken = process.env.AUTOMERGE_TOKEN || process.env.GH_TOKEN;
+let mergeNow = false;
 if (pass && !pr.auto_merge && !pr.draft) {
   try {
     await graphql(
@@ -113,23 +134,24 @@ if (pass && !pr.auto_merge && !pr.draft) {
     );
     console.log('Auto-merge enabled.');
   } catch (e) {
-    // GitHub refuses auto-merge when nothing is pending any more ("clean"/"unstable" status):
-    // then merge now. The branch rules (required checks, approvals) are still enforced.
-    if (/clean status|unstable status/i.test(e.message)) {
-      try {
-        await gh(`/repos/${REPO}/pulls/${prNumber}/merge`, {
-          method: 'PUT',
-          body: { merge_method: 'squash', sha: head },
-          token: mergeToken,
-        });
-        console.log('All checks already passed: pull request merged.');
-      } catch (err) {
-        console.log(`Could not merge: ${err.message}`);
-      }
-    } else {
-      console.log(`Could not enable auto-merge: ${e.message}`);
-    }
+    // Refused because nothing is pending any more ("clean"/"unstable"): merge after the status.
+    mergeNow = /clean status|unstable status/i.test(e.message);
+    console.log(`Could not enable auto-merge: ${e.message}`);
   }
 }
 
-if (!pass) process.exit(1);
+const plain = verdict.replace(/^\S+\s/, '').replace(/`/g, '');
+await setStatus(head, pass ? 'success' : 'pending', plain);
+
+if (mergeNow) {
+  try {
+    await gh(`/repos/${REPO}/pulls/${prNumber}/merge`, {
+      method: 'PUT',
+      body: { merge_method: 'squash', sha: head },
+      token: mergeToken,
+    });
+    console.log('All checks already passed: pull request merged.');
+  } catch (err) {
+    console.log(`Could not merge: ${err.message}`);
+  }
+}
