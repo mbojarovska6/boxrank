@@ -128,6 +128,8 @@ then work as the table says. If the type or the size is missing, ask in the issu
   `CLAUDE.md` unless the issue asks for it; then say so in the PR (a human must approve it).
 - You never review or approve your own PR: the AI reviewer in
   `.github/workflows/agent-loop.yml` (a different model) does that.
+- **Conflicts:** if the issue asks for something that breaks a rule in this file (e.g. English
+  user-facing messages), do not decide yourself: explain the conflict in the PR and add `needs-human`.
 - **Correction limit:** apply review fixes at most **2 times** per PR. If the PR has the label
   `needs-human`, or a 3rd round would be needed, stop: comment what is left and do not push.
 - A pending `merge-gate` status is not a CI error: it means the PR waits for an approval.
