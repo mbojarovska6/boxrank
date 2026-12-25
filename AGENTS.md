@@ -109,3 +109,26 @@ Ask first, explain why the change is needed, then wait for a yes.
 - `add-api-endpoint` – adding a new REST endpoint (route + service + API client + tests)
 - `write-tests` – writing backend/frontend tests the way this project does it
 - `write-adr` – recording an architectural decision in `docs/adr/`
+
+## Issue workflow (Pullfrog loop)
+
+When you are started from an issue (`@pullfrog`), first read its **Issue Type** and its
+**size label** (`gh api repos/{owner}/{repo}/issues/<n> --jq '.type.name, [.labels[].name]'`),
+then work as the table says. If the type or the size is missing, ask in the issue and stop.
+
+| Type + size | How to work |
+|---|---|
+| Bug / Task + `size:small` | Limited change: touch only what the issue needs, add or fix a test that proves it, run lint and tests. |
+| Bug / Task + `size:large` | First write a plan (files to change, risks, what to check after the change) at the top of the PR description, then implement and check exactly those points. |
+| Feature (any size) | Before code, write `docs/specs/<nnn>-<name>/spec.md`, `plan.md` and `tasks.md` (short for a small feature), then implement task by task and tick the tasks. |
+
+- One issue = one branch (`fix/<n>-…`, `feature/<n>-…`) = one PR into `main`. The PR
+  description starts with `Closes #<n>` and says how the change was checked.
+- Do not change protected files (list above), `.claude/`, `.mcp.json`, `AGENTS.md` or
+  `CLAUDE.md` unless the issue asks for it; then say so in the PR (a human must approve it).
+- You never review or approve your own PR: the AI reviewer in
+  `.github/workflows/agent-loop.yml` (a different model) does that.
+- **Correction limit:** apply review fixes at most **2 times** per PR. If the PR has the label
+  `needs-human`, or a 3rd round would be needed, stop: comment what is left and do not push.
+- A failing `merge-gate` check is not a CI error: it means the PR waits for an approval.
+  Never try to fix it.

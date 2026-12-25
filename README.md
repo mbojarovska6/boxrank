@@ -80,3 +80,45 @@ The pipeline is defined in [`.github/workflows/ci-cd.yml`](.github/workflows/ci-
 | `deploy` | Runs only on a push to `main` and only after `lint`, `build` and `test` succeed. Uses the `production` environment and the build artifacts (no rebuild): the backend build is packaged as a Docker image and deployed to Render together with a PostgreSQL database, and the frontend is deployed to Netlify. |
 
 The frontend gets the address of the deployed backend from the `VITE_API_URL` variable. Tokens and deploy hooks are stored in GitHub Secrets. The `main` branch is protected: changes are merged only through pull requests, and the `lint`, `build` and `test` checks must pass.
+
+## Loop engineering (AI agent loop)
+
+Issues are solved by an AI agent and merged automatically when it is safe, otherwise after a
+human approval.
+
+```
+issue (type + size label) ──@pullfrog──▶ Pullfrog agent writes code, opens PR "Closes #n"
+        ▼
+ai-review: separate reviewer agent ──▶ APPROVE  or  REQUEST_CHANGES ──▶ Pullfrog fixes (max 2×)
+        │                                                    └─ 3rd time: label needs-human, stop
+        ▼
+lint · build · test · merge-gate (required checks) ──▶ auto-merge  or  wait for human approval
+```
+
+| Part | Where | What it does |
+|---|---|---|
+| Implementing agent | Pullfrog (`.github/workflows/pullfrog.yml`), Claude Opus via the owner's Claude subscription | Started by `@pullfrog` in an issue. Reads `AGENTS.md` → *Issue workflow* and adapts to type and size: small Bug/Task = limited change + test; large = plan first; Feature = `spec.md`, `plan.md`, `tasks.md` first. |
+| Reviewer agent | `.github/workflows/agent-loop.yml` → `ai-review` (Claude Code, `claude-sonnet-5-5`, posts as `github-actions[bot]`) | A different agent and model than the implementer. Approves only when it finds nothing to fix, otherwise requests changes; Pullfrog's *Address reviews* applies them. After 2 rounds it adds `needs-human` and stops. |
+| Merge policy | `agent-loop.yml` → `merge-gate` (`.github/scripts/merge-gate.mjs`) | Required check. Passes for auto-merge only for type **Bug/Task** + `size:small`, no `needs-human`, no sensitive files, and AI approval of the latest commit. Everything else passes only after a **human approves the latest commit**. When it passes it turns on auto-merge. |
+| Repository rules | Ruleset `main` | PR required, 1 approval of the latest push, stale approvals dismissed, required checks `lint`, `build`, `test`, `merge-gate`. The repository admin can always step in (bypass for pull requests). |
+
+**Sensitive files** (never auto-merged): `.github/**` (pipeline and agent workflows),
+`.claude/**`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md`, Prisma schema/migrations/seed, `.env*`,
+Dockerfiles, `docker-compose*.yml`, `package.json`, `package-lock.json`, `frontend/public/_redirects`.
+
+**Labels:** `size:small`, `size:large` (one per issue) and `needs-human` (PR handed to a human).
+Issue types: Bug, Feature, Task.
+
+**Merge queue:** `ci-cd.yml` and `agent-loop.yml` also run on `merge_group`. GitHub offers
+*Require merge queue* only for repositories owned by an organization; in this personal
+repository auto-merge merges a PR as soon as its required checks pass. In an organization
+repository the same files work with the merge queue switched on in the ruleset.
+
+**Secrets:** `CLAUDE_CODE_OAUTH_TOKEN` (reviewer, from `claude setup-token`) and
+`AUTOMERGE_TOKEN` (fine-grained token for this repository with *Contents* and *Pull requests*
+read/write, so that an auto-merged PR still starts the deploy job). Pullfrog keeps its own
+Claude subscription token (`npx pullfrog auth claude`). No secret is stored in the repository.
+
+### Issues solved with the loop
+
+_Filled in when the issues are merged._

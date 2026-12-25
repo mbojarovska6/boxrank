@@ -1,0 +1,97 @@
+name: Agent loop
+
+# Second half of the loop: Pullfrog (implementing agent) opens a PR for an issue,
+# then this workflow
+#   1. ai-review  – a separate reviewer agent approves the PR or requests changes
+#                   (max 2 fix rounds, then label `needs-human`),
+#   2. merge-gate – required check that allows auto-merge only for small Bug/Task PRs
+#                   without sensitive files, and otherwise waits for a human approval.
+# The scripts always come from `main` (trusted), never from the PR branch.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
+  pull_request_review:
+    types: [submitted, dismissed]
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  ai-review:
+    name: ai-review
+    if: >-
+      github.event_name == 'pull_request' &&
+      contains(fromJSON('["opened", "synchronize", "reopened", "ready_for_review"]'), github.event.action) &&
+      !github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'needs-human')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ai-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Check out loop scripts (main)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: loop
+          sparse-checkout: .github/scripts
+
+      - name: Check out the pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Claude Code (reviewer)
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Review the pull request
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REVIEW_MODEL: claude-sonnet-5-5
+          MAX_FIX_ATTEMPTS: '2'
+        run: node loop/.github/scripts/ai-review.mjs
+
+  merge-gate:
+    name: merge-gate
+    needs: ai-review
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "The policy was checked before the PR entered the merge queue."
+
+      - name: Check out loop scripts (main)
+        if: github.event_name != 'merge_group'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          sparse-checkout: .github/scripts
+
+      - uses: actions/setup-node@v4
+        if: github.event_name != 'merge_group'
+        with:
+          node-version: '22'
+
+      - name: Decide whether the PR may be merged
+        if: github.event_name != 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOMERGE_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/merge-gate.mjs
