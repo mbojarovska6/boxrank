@@ -61,6 +61,29 @@ projekt/
 Razvoj poteka po strategiji **GitHub Flow**: veja `main` je zaščitena, vse
 spremembe se vanjo združujejo izključno preko pull requestov.
 
+## Quality checks on pull requests
+
+Every pull request into `main` runs these checks in addition to `lint`, `build` and `test`.
+Each one writes its result as a comment on the pull request.
+
+| Check | Where | What it does | Blocks merge |
+|---|---|---|---|
+| `e2e` | `ci-cd.yml`, tests in [`e2e/`](e2e/) | 5 Playwright tests of the main user flows against the real app (PostgreSQL with seed data, backend, frontend): login/logout, adding a boxer, creating an event, submitting and confirming a fight (rating goes up), rejecting a fight with a reason. A failed test fails the check; its video is uploaded as the `e2e-failed-test-videos` artifact and linked in the PR comment. | yes |
+| `megalinter` | `megalinter.yml`, [`.mega-linter.yml`](.mega-linter.yml) | MegaLinter on the **changed files**: ESLint for `.ts`/`.tsx` (potential bugs, maintainability, agent shortcuts – rules in `.github/linters/eslint.config.mjs`), duplicate code with jscpd (fails above 5 %, dependencies/build output excluded), Semgrep security rulesets for TypeScript/React/Node/Express/JWT/secrets plus our rules in [`.semgrep/agent-shortcuts.yml`](.semgrep/agent-shortcuts.yml), Trivy for known HIGH/CRITICAL vulnerabilities in backend and frontend dependencies. | yes |
+| `agent-scan` | `agent-config-scan.yml` | Snyk Agent Scan of `.mcp.json` and `.claude/skills/` – runs only when a `SKILL.md`, `.claude/**`, `.mcp.json` or `.github/mcp.json` changes. MCP servers are not started. Needs the `SNYK_TOKEN` secret. | shown as failed check |
+
+**Agent shortcuts that are detected:** empty `catch` blocks, `throw new Error('Not implemented')`
+stubs, focused or skipped tests (`test.only`, `it.skip`, `describe.only`, `.todo`) and `@ts-ignore`.
+
+**Spec and ADR compliance:** GitHub Agentic Workflows are not available for this repository, so
+the skill [`.claude/skills/check-spec-compliance`](.claude/skills/check-spec-compliance/SKILL.md)
+tells the coding agent to compare a merged PR with its spec (`docs/specs/`) and the ADRs
+(`docs/adr/`), list every deviation with location, requirement and proposed fix, and open an
+issue for it. Test run on PR #9: [`docs/compliance/pr-9.md`](docs/compliance/pr-9.md).
+
+Run the E2E tests locally (database running and seeded, see AGENTS.md):
+`cd e2e && npm ci && npx playwright install chromium && npx playwright test`
+
 ## Deployed application
 
 - Application: https://boxrank-mbojarovska.netlify.app
