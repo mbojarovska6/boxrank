@@ -48,6 +48,9 @@ Check:
 - Is the code correct (edge cases, error handling, user-facing messages in Slovenian)?
 - Does new or changed behaviour have tests in backend/tests or frontend/tests?
 - Does it follow the conventions in AGENTS.md and leave protected files alone?
+  A departure from a rule in AGENTS.md (for example user-facing messages not in Slovenian)
+  is always a problem that must be fixed, even if the issue asks for it or the PR explains
+  it: only a human can decide an exception, so never approve such a change.
 You cannot run commands; CI runs lint, build and tests separately.
 
 Report only real problems that must be fixed before merging. Do not invent problems and
