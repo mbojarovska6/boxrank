@@ -35,7 +35,8 @@ jobs:
           # Pull request: only changed files; merge queue: whole codebase
           VALIDATE_ALL_CODEBASE: ${{ github.event_name == 'merge_group' }}
           # Semgrep reports only findings introduced by this pull request
-          REPOSITORY_SEMGREP_ARGUMENTS: ${{ github.event_name == 'pull_request' && format('--error --baseline-commit {0}', github.event.pull_request.base.sha) || '--error' }}
+          # (MegaLinter already runs Semgrep with --error, so a finding fails the check)
+          REPOSITORY_SEMGREP_ARGUMENTS: ${{ github.event_name == 'pull_request' && format('--baseline-commit {0}', github.event.pull_request.base.sha) || '' }}
 
       - name: Upload MegaLinter reports
         if: always()
