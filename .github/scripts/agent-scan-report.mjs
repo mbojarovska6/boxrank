@@ -32,6 +32,7 @@ if (!report?.scan_path_responses) {
       const detail = r.description ?? r.message ?? r.explanation ?? '';
       const score = r.score ?? r.severity ?? '';
       findings.push(`- **${name}** ${score !== '' ? `(${score})` : ''} in \`${res.path}\`${where ? ` → ${where}` : ''}${detail ? `: ${detail}` : ''}`);
+      findings.push(`  <details><summary>details</summary>\n\n  \`\`\`json\n  ${JSON.stringify(r).slice(0, 1500)}\n  \`\`\`\n  </details>`);
     }
   }
   lines.push(failed ? '❌ **Risks or scan failures found.**' : '✅ **No risks found.**', '');
