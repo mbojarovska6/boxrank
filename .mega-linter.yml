@@ -29,13 +29,12 @@ TSX_ESLINT_CONFIG_FILE: eslint.config.mjs
 # Duplicate code: fails above 5 % duplicated lines (see .github/linters/.jscpd.json)
 COPYPASTE_JSCPD_CONFIG_FILE: .jscpd.json
 
-# Semgrep: security rulesets for TypeScript / React / Node.js / Express / JWT / secrets
+# Semgrep: security rulesets for TypeScript / React / Node.js (incl. Express) / JWT / secrets
 # plus our own rules for agent shortcuts (.semgrep/agent-shortcuts.yml).
 REPOSITORY_SEMGREP_RULESETS:
   - p/typescript
   - p/react
   - p/nodejs
-  - p/express
   - p/jwt
   - p/secrets
   - .semgrep/agent-shortcuts.yml
