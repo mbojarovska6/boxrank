@@ -61,6 +61,29 @@ projekt/
 Razvoj poteka po strategiji **GitHub Flow**: veja `main` je zaščitena, vse
 spremembe se vanjo združujejo izključno preko pull requestov.
 
+## Quality checks on pull requests
+
+Every pull request into `main` runs these checks in addition to `lint`, `build` and `test`.
+Each one writes its result as a comment on the pull request.
+
+| Check | Where | What it does | Blocks merge |
+|---|---|---|---|
+| `e2e` | `ci-cd.yml`, tests in [`e2e/`](e2e/) | 5 Playwright tests of the main user flows against the real app (PostgreSQL with seed data, backend, frontend): login/logout, adding a boxer, creating an event, submitting and confirming a fight (rating goes up), rejecting a fight with a reason. A failed test fails the check; its video is uploaded as the `e2e-failed-test-videos` artifact and linked in the PR comment. | yes |
+| `megalinter` | `megalinter.yml`, [`.mega-linter.yml`](.mega-linter.yml) | MegaLinter on the **changed files**: ESLint for `.ts`/`.tsx` (potential bugs, maintainability, agent shortcuts – rules in `.github/linters/eslint.config.mjs`), duplicate code with jscpd (fails above 5 %, dependencies/build output excluded), Semgrep security rulesets for TypeScript/React/Node/Express/JWT/secrets plus our rules in [`.semgrep/agent-shortcuts.yml`](.semgrep/agent-shortcuts.yml), Trivy for known HIGH/CRITICAL vulnerabilities in backend and frontend dependencies. | yes |
+| `agent-scan` | `agent-config-scan.yml` | Snyk Agent Scan of `.mcp.json` and `.claude/skills/` – runs only when a `SKILL.md`, `.claude/**`, `.mcp.json` or `.github/mcp.json` changes. MCP servers are not started. Needs the `SNYK_TOKEN` secret. | shown as failed check |
+
+**Agent shortcuts that are detected:** empty `catch` blocks, `throw new Error('Not implemented')`
+stubs, focused or skipped tests (`test.only`, `it.skip`, `describe.only`, `.todo`) and `@ts-ignore`.
+
+**Spec and ADR compliance:** GitHub Agentic Workflows are not available for this repository, so
+the skill [`.claude/skills/check-spec-compliance`](.claude/skills/check-spec-compliance/SKILL.md)
+tells the coding agent to compare a merged PR with its spec (`docs/specs/`) and the ADRs
+(`docs/adr/`), list every deviation with location, requirement and proposed fix, and open an
+issue for it. Test run on PR #9: [`docs/compliance/pr-9.md`](docs/compliance/pr-9.md).
+
+Run the E2E tests locally (database running and seeded, see AGENTS.md):
+`cd e2e && npm ci && npx playwright install chromium && npx playwright test`
+
 ## Deployed application
 
 - Application: https://boxrank-mbojarovska.netlify.app
@@ -128,5 +151,9 @@ Claude subscription token (`npx pullfrog auth claude`). No secret is stored in t
 | #16 Rankings "Naprej" opens an empty page | Bug / size:small | #23 | AI review approved → auto-merged |
 | #17 "Ereignis" → "Dogodek" | Task / size:small | #20 | AI review approved → auto-merged |
 | #18 Admin page for weight classes (major) | Feature / size:large | #22 | spec, plan and tasks first (`docs/specs/002-admin-weight-classes/`); AI review approved; merged only after a **human approval** |
+
+| #25 Fight result with a date in the future | Bug / size:small | #28 | AI review approved → auto-merged (first PR with the `merge-gate` commit status) |
+| #26 Rankings: 25 boxers per page, frontend only | Task / size:small | #27 | AI review approved → auto-merged |
+| #29 English messages on the admin page | Task / size:small | #30, #33 | conflicts with the AGENTS.md rule "messages in Slovenian": #30 was approved and auto-merged by mistake, reverted in #31, loop made stricter in #32; the rerun #33 got `needs-human`, merge-gate waited, and a human closed it (rule kept) |
 
 The Pullfrog setup PR #12 (no issue, changes `.github/workflows/`) was also stopped by merge-gate until a human approved it.

@@ -1,0 +1,58 @@
+# MegaLinter configuration – https://megalinter.io
+# Runs on every pull request into main (.github/workflows/megalinter.yml).
+# Any error in an enabled linter fails the check and blocks the merge.
+
+ENABLE_LINTERS:
+  # Code quality: backend (.ts) and frontend (.tsx) – potential bugs, maintainability
+  # and shortcuts agents take (empty catch, "not implemented" stubs, test.only/skip, @ts-ignore)
+  - TYPESCRIPT_ES
+  - TSX_ESLINT
+  # Duplicate code
+  - COPYPASTE_JSCPD
+  # Security: code patterns (Semgrep) and known vulnerabilities in dependencies (Trivy)
+  - REPOSITORY_SEMGREP
+  - REPOSITORY_TRIVY
+
+# Only lint files changed in the pull request (compared with main)
+VALIDATE_ALL_CODEBASE: false
+DEFAULT_BRANCH: main
+
+# Never analyse installed dependencies, generated code or build results
+FILTER_REGEX_EXCLUDE: (node_modules/|/dist/|/build/|coverage/|playwright-report/|test-results/|megalinter-reports/|backend/prisma/migrations/|package-lock\.json|\.tsbuildinfo)
+
+LINTER_RULES_PATH: .github/linters
+
+# ESLint (flat config, MegaLinter ships ESLint 10)
+TYPESCRIPT_ES_CONFIG_FILE: eslint.config.mjs
+TSX_ESLINT_CONFIG_FILE: eslint.config.mjs
+
+# Duplicate code: fails above 5 % duplicated lines (see .github/linters/.jscpd.json)
+COPYPASTE_JSCPD_CONFIG_FILE: .jscpd.json
+
+# Semgrep: security rulesets for TypeScript / React / Node.js (incl. Express) / JWT / secrets
+# plus our own rules for agent shortcuts (.semgrep/agent-shortcuts.yml).
+REPOSITORY_SEMGREP_RULESETS:
+  - p/typescript
+  - p/react
+  - p/nodejs
+  - p/jwt
+  - p/secrets
+  - .semgrep/agent-shortcuts.yml
+
+# Trivy: known vulnerabilities (HIGH and CRITICAL with a fix) in the production
+# dependencies of backend/package-lock.json and frontend/package-lock.json
+REPOSITORY_TRIVY_ARGUMENTS:
+  - --scanners
+  - vuln
+  - --severity
+  - HIGH,CRITICAL
+  - --ignore-unfixed
+  - --skip-dirs
+  - "**/node_modules"
+
+# Results as a comment on the pull request
+GITHUB_COMMENT_REPORTER: true
+GITHUB_STATUS_REPORTER: false
+TEXT_REPORTER: true
+SHOW_ELAPSED_TIME: true
+FLAVOR_SUGGESTIONS: false

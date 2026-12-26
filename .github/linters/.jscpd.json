@@ -1,0 +1,24 @@
+{
+  "threshold": 5,
+  "minLines": 8,
+  "minTokens": 70,
+  "reporters": ["console"],
+  "absolute": true,
+  "gitignore": true,
+  "ignore": [
+    "**/node_modules/**",
+    "**/.git/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/playwright-report/**",
+    "**/test-results/**",
+    "**/package-lock.json",
+    "**/*.lock",
+    "**/prisma/migrations/**",
+    "**/*.tsbuildinfo",
+    "**/megalinter-reports/**",
+    "docs/**",
+    "**/*.md"
+  ]
+}

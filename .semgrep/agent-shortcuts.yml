@@ -1,0 +1,37 @@
+# Custom Semgrep rules for shortcuts that coding agents often take.
+# Used by MegaLinter (REPOSITORY_SEMGREP) together with the security rulesets.
+rules:
+  - id: empty-catch-block
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Empty catch block silently swallows the error. Handle it, log it or rethrow it.
+    pattern-either:
+      - pattern: try { ... } catch ($E) { }
+      - pattern: try { ... } catch { }
+      - pattern: $P.catch(() => {})
+      - pattern: $P.catch(($E) => {})
+
+  - id: not-implemented-stub
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Unfinished implementation ("not implemented" stub). Write the real code or remove it.
+    patterns:
+      - pattern: throw new Error($MSG)
+      - metavariable-regex:
+          metavariable: $MSG
+          regex: (?i).*(not implemented|todo).*
+
+  - id: focused-or-skipped-test
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Focused or skipped test (.only / .skip / .todo). Remove it so the whole suite runs.
+    paths:
+      include:
+        - "*.test.ts"
+        - "*.test.tsx"
+        - "*.spec.ts"
+    pattern-either:
+      - pattern: $T.only(...)
+      - pattern: $T.skip(...)
+      - pattern: $T.todo(...)
+      - pattern: test.fixme(...)

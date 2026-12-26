@@ -28,7 +28,7 @@ router.get('/', async (_req: Request, res: Response): Promise<void> => {
 router.post('/', authenticate, requireRole(Role.admin), async (req: Request, res: Response): Promise<void> => {
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: parsed.error.errors[0].message });
+    res.status(400).json({ message: parsed.error.issues[0].message });
     return;
   }
   try {
@@ -45,7 +45,7 @@ router.put('/:id', authenticate, requireRole(Role.admin), async (req: Request, r
   const id = parseInt(req.params.id);
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: parsed.error.errors[0].message });
+    res.status(400).json({ message: parsed.error.issues[0].message });
     return;
   }
   try {
