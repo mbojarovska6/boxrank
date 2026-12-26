@@ -1,0 +1,12 @@
+# Replaces Semgrep's default ignore list, which skips tests/ folders.
+# The agent-shortcut rules (.semgrep/agent-shortcuts.yml) must also check test files,
+# e.g. skipped tests or empty catch blocks in e2e/tests.
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+megalinter-reports/
+backend/prisma/migrations/
+package-lock.json
