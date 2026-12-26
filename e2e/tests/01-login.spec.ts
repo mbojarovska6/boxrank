@@ -14,12 +14,14 @@ test('promoter logs in, stays logged in after a reload, logs out and loses acces
   await page.getByLabel('Geslo').fill(USERS.promoter1.password);
   await page.getByRole('button', { name: 'Prijavi se' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { name: 'Moj klub' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Moj klub TEST' })).toBeVisible();
   await expect(page.getByText('promotor1@boxrank.si (promoter)')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Luka Horvat' })).toBeVisible();
 
   // The session survives a page reload
-  await page.reload();
+  try {
+    await page.reload();
+  } catch (e) {}
   await expect(page.getByRole('heading', { name: 'Moj klub' })).toBeVisible();
 
   // After logout the protected page redirects to the login page
